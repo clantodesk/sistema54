@@ -224,7 +224,8 @@ if ($asset === 'config.js') {
         'accentColor'  => $text('accentColor'),
         'version'      => $release ? json_decode((string)file_get_contents($release), true)['version'] : '',
         'downloads'    => array_map(function (array $d) use ($repoQuery): array {
-            return ['os' => $d[1], 'label' => $d[2], 'url' => CLANTO_API . '?dl=' . $d[0] . ($repoQuery === '' ? '' : '&' . $repoQuery)];
+            $url = str_starts_with($d[0], 'https://') ? $d[0] : CLANTO_API . '?dl=' . $d[0] . ($repoQuery === '' ? '' : '&' . $repoQuery);
+            return ['os' => $d[1], 'label' => $d[2], 'url' => $url];
         }, array_merge(DOWNLOADS, $isClanto ? (array)($cfg['moreDownloads'] ?? []) : [])),
     ];
     send(TYPES['js'], 'window.GUIDE_CONFIG = '
