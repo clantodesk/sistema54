@@ -34,6 +34,20 @@ const DOWNLOADS = [
     ['mac_x64', 'macOS', 'macOS Intel'],
 ];
 
+// Valore di "partner" per ClantoDesk senza marchio, che ha anche Linux e Android.
+const CLANTO = 'clantodesk';
+const CLANTO_DOWNLOADS = [
+    ['win_x86_sciter', 'Windows', 'Windows 32 bit — .exe'],
+    ['linux_deb_x64', 'Linux', 'Linux .deb (Debian, Ubuntu)'],
+    ['linux_rpm_x64', 'Linux', 'Linux .rpm (Fedora, RHEL)'],
+    ['linux_rpm_suse_x64', 'Linux', 'Linux .rpm (openSUSE)'],
+    ['linux_app_x64', 'Linux', 'Linux AppImage'],
+    ['linux_deb_arm', 'Linux', 'Linux ARM64 .deb'],
+    ['linux_rpm_arm', 'Linux', 'Linux ARM64 .rpm (Fedora, RHEL)'],
+    ['linux_app_arm', 'Linux', 'Linux ARM64 AppImage'],
+    ['android_univ', 'Android', 'Android — APK universale'],
+];
+
 /** GET dal server. Restituisce [stato, corpo, etag]; stato 0 = rete non disponibile. */
 function http_get(string $url, array $headers = []): array
 {
@@ -173,6 +187,8 @@ $partner = $text('partner');
 if (!preg_match('/^[a-z0-9][a-z0-9-]{0,62}$/', $partner)) {
     fail(500, 'config.php: il campo "partner" non è valido.');
 }
+$isClanto = $partner === CLANTO;
+$repoQuery = $isClanto ? '' : 'repo=' . $partner;
 if (!class_exists('ZipArchive')) fail(500, 'Serve l\'estensione zip di PHP.');
 if (!is_dir(CACHE_DIR)) @mkdir(CACHE_DIR, 0755, true);
 if (!is_writable(CACHE_DIR)) fail(500, 'La cartella "cache" non è scrivibile dal server web.');
@@ -180,7 +196,7 @@ if (!is_file(CACHE_DIR . '/.htaccess')) @file_put_contents(CACHE_DIR . '/.htacce
 
 $asset = $_GET['f'] ?? '';
 if ($asset === 'logo') {
-    $logo = cached('logo.png', sprintf(LOGO_URL, $partner), function (string $b): bool {
+    $logo = $isClanto ? null : cached('logo.png', sprintf(LOGO_URL, $partner), function (string $b): bool {
         return strncmp($b, "\x89PNG\r\n\x1a\n", 8) === 0;
     });
     if ($logo !== null) send(TYPES['png'], (string)file_get_contents($logo), 3600);
@@ -195,7 +211,7 @@ if ($path === null || $zip->open($path) !== true) {
 $lang = preg_match('/^[a-z]{2}(-[a-z]{2})?$/', $text('language')) ? $text('language') : 'it';
 
 if ($asset === 'config.js') {
-    $release = cached('versione.json', CLANTO_API . '?repo=' . $partner, function (string $b): bool {
+    $release = cached('versione.json', CLANTO_API . ($isClanto ? '' : '?' . $repoQuery), function (string $b): bool {
         $v = json_decode($b, true)['version'] ?? null;
         return is_string($v) && preg_match('/^\d+(\.\d+){1,3}$/', $v) === 1;
     }, ['Accept: application/json']);
@@ -217,9 +233,9 @@ if ($asset === 'config.js') {
         'privacyUrl'   => $text('privacyUrl'),
         'accentColor'  => $text('accentColor'),
         'version'      => $release ? json_decode((string)file_get_contents($release), true)['version'] : '',
-        'downloads'    => array_map(function (array $d) use ($partner): array {
-            return ['os' => $d[1], 'label' => $d[2], 'url' => CLANTO_API . '?dl=' . $d[0] . '&repo=' . $partner];
-        }, DOWNLOADS),
+        'downloads'    => array_map(function (array $d) use ($repoQuery): array {
+            return ['os' => $d[1], 'label' => $d[2], 'url' => CLANTO_API . '?dl=' . $d[0] . ($repoQuery === '' ? '' : '&' . $repoQuery)];
+        }, $isClanto ? array_merge(DOWNLOADS, CLANTO_DOWNLOADS) : DOWNLOADS),
     ];
     send(TYPES['js'], 'window.GUIDE_CONFIG = '
         . json_encode($js, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) . ";\n", 0);
