@@ -23,6 +23,7 @@ const TYPES = [
     'js'  => 'text/javascript; charset=utf-8',
     'png' => 'image/png',
     'svg' => 'image/svg+xml',
+    'woff2' => 'font/woff2',
 ];
 
 const DOWNLOADS = [
@@ -177,7 +178,7 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 // Il browser può caricare solo da questo sito.
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-    . "img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'");
+    . "img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'");
 
 $cfg = require __DIR__ . '/config.php';
 $text = function (string $key) use ($cfg): string {
@@ -243,12 +244,14 @@ if ($asset === 'config.js') {
 
 if ($asset !== '') {
     if (!is_string($asset)
-        || !preg_match('#^(assets/[a-z]+/[a-z0-9-]+|[a-z]{2}(?:-[a-z]{2})?/strings)\.(css|js|png|svg)$#', $asset, $m)) {
+        || !preg_match('#^(assets/[a-z]+/[a-z0-9-]+|[a-z]{2}(?:-[a-z]{2})?/strings)\.(css|js|png|svg|woff2)$#', $asset, $m)) {
         fail(404, 'File non trovato.');
     }
     $body = guide_file($zip, $asset);
     if ($body === null) fail(404, 'File non trovato.');
-    send(TYPES[$m[2]], $body, 0);
+    // Nel sito statico i percorsi del CSS partono da assets/css/, qui da questa pagina.
+    if ($m[2] === 'css') $body = str_replace('url(../', 'url(?f=assets/', $body);
+    send(TYPES[$m[2]], $body, $m[2] === 'woff2' ? 604800 : 0);
 }
 
 $page = $_GET['p'] ?? 'scarica';
