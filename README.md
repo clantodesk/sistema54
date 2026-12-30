@@ -20,6 +20,6 @@ La cartella `sito/` è già configurata per 54 Desk:
    sito, per esempio `/desk/`;
 3. aprire l'indirizzo di quella cartella.
 
-Servono HTTPS, PHP 7.4 o successivo con l'estensione `zip` e una cartella scrivibile dal
-server web. Testi e versione si aggiornano da soli. Contatti, informativa privacy e colore
-si cambiano in `config.php`; `index.php` non va modificato.
+Servono HTTPS, PHP 7.4 o successivo con le estensioni `curl` e `zip` e una cartella
+scrivibile dal server web. I due file non vanno modificati: testi, contatti, logo, download e
+versione si aggiornano da soli. Per cambiare un contatto basta chiederlo a Clanto.
