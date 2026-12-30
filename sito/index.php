@@ -35,19 +35,8 @@ const DOWNLOADS = [
     ['mac_x64', 'macOS', 'macOS Intel'],
 ];
 
-// Valore di "partner" per ClantoDesk senza marchio, che ha anche Linux e Android.
+// Valore di "partner" per ClantoDesk senza marchio.
 const CLANTO = 'clantodesk';
-const CLANTO_DOWNLOADS = [
-    ['win_x86_sciter', 'Windows', 'Windows 32 bit — .exe'],
-    ['linux_deb_x64', 'Linux', 'Linux .deb (Debian, Ubuntu)'],
-    ['linux_rpm_x64', 'Linux', 'Linux .rpm (Fedora, RHEL)'],
-    ['linux_rpm_suse_x64', 'Linux', 'Linux .rpm (openSUSE)'],
-    ['linux_app_x64', 'Linux', 'Linux AppImage'],
-    ['linux_deb_arm', 'Linux', 'Linux ARM64 .deb'],
-    ['linux_rpm_arm', 'Linux', 'Linux ARM64 .rpm (Fedora, RHEL)'],
-    ['linux_app_arm', 'Linux', 'Linux ARM64 AppImage'],
-    ['android_univ', 'Android', 'Android — APK universale'],
-];
 
 /** GET dal server. Restituisce [stato, corpo, etag]; stato 0 = rete non disponibile. */
 function http_get(string $url, array $headers = []): array
@@ -236,7 +225,7 @@ if ($asset === 'config.js') {
         'version'      => $release ? json_decode((string)file_get_contents($release), true)['version'] : '',
         'downloads'    => array_map(function (array $d) use ($repoQuery): array {
             return ['os' => $d[1], 'label' => $d[2], 'url' => CLANTO_API . '?dl=' . $d[0] . ($repoQuery === '' ? '' : '&' . $repoQuery)];
-        }, $isClanto ? array_merge(DOWNLOADS, CLANTO_DOWNLOADS) : DOWNLOADS),
+        }, array_merge(DOWNLOADS, $isClanto ? (array)($cfg['moreDownloads'] ?? []) : [])),
     ];
     send(TYPES['js'], 'window.GUIDE_CONFIG = '
         . json_encode($js, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) . ";\n", 0);
